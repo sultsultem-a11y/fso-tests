@@ -1,0 +1,1060 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ФСО | TERMINAL FORTRESS V10.1</title>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap');
+
+        :root {
+            --bg: #030712;
+            --card: rgba(15, 23, 42, 0.9);
+            --border: rgba(30, 41, 59, 0.9);
+            --text: #f8fafc;
+            --muted: #94a3b8;
+            --gold: #eab308;
+            --green: #10b981;
+            --red: #ef4444;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; user-select: none; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            background-color: var(--bg);
+            background-image: 
+                linear-gradient(rgba(3, 7, 18, 0.85), rgba(3, 7, 18, 0.95)),
+                url('https://images.unsplash.com/photo-1541872703-74c5e44368f9?q=80&w=2000&auto=format&fit=crop');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            line-height: 1.5;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        .grid-bg { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background-image: linear-gradient(rgba(234, 179, 8, 0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(234, 179, 8, 0.05) 1px, transparent 1px); background-size: 40px 40px; pointer-events: none; z-index: 0; }
+        #matrix { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 0; opacity: 0.1; }
+
+        /* Оверлей античита */
+        #focus-overlay {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            background: rgba(0,0,0,0.9); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+            z-index: 99999; display: none; flex-direction: column; justify-content: center; align-items: center;
+            color: var(--red); font-family: 'Share Tech Mono', monospace; text-align: center; padding: 20px;
+        }
+
+        /* HUD */
+        .hud {
+            position: fixed; top: 0; left: 0; width: 100%; padding: 8px 15px;
+            display: flex; justify-content: space-between; align-items: center;
+            background: linear-gradient(to bottom, rgba(3,7,18,0.95), transparent);
+            font-size: 11px; color: var(--gold); z-index: 100;
+            border-bottom: 1px solid rgba(234,179,8,0.2); font-family: 'Share Tech Mono', monospace;
+        }
+        .hud-item { display: flex; align-items: center; gap: 5px; }
+        .blink { width: 8px; height: 8px; background: var(--green); border-radius: 50%; animation: blink-anim 1s infinite alternate; }
+        @keyframes blink-anim { from { opacity: 0.2; } to { opacity: 1; box-shadow: 0 0 10px var(--green); } }
+
+        .container { max-width: 700px; width: 100%; padding: 60px 15px 40px 15px; position: relative; z-index: 10; }
+        
+        /* Меню */
+        .header { text-align: center; margin-bottom: 30px; }
+        .header h1 { font-size: 32px; color: var(--gold); text-shadow: 0 0 20px rgba(234,179,8,0.6); letter-spacing: 2px; text-transform: uppercase; font-family: 'Share Tech Mono', monospace; }
+        .header p { color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: 3px; margin-top: 5px; }
+        
+        .card {
+            background: var(--card); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+            border: 1px solid var(--border); border-radius: 12px; padding: 20px;
+            margin-bottom: 15px; cursor: pointer; transition: 0.3s; position: relative; overflow: hidden;
+            display: block; width: 100%; text-align: left;
+        }
+        .card:active { transform: scale(0.98); }
+        .card:hover { transform: translateY(-3px); border-color: var(--gold); box-shadow: 0 10px 30px rgba(234,179,8,0.15); }
+        .card::before { content: ''; position: absolute; top: 0; left: 0; width: 4px; height: 100%; background: var(--border); transition: 0.3s; }
+        .card:hover::before { background: var(--gold); box-shadow: 0 0 10px var(--gold); }
+        
+        .badge { display: inline-block; border: 1px solid rgba(234,179,8,0.4); color: var(--gold); padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: bold; margin-bottom: 10px; background: rgba(234,179,8,0.05); }
+        .card h2 { font-size: 20px; margin-bottom: 5px; color: #fff; }
+        .card p { color: var(--muted); font-size: 14px; margin-bottom: 15px; }
+        .btn-text { color: var(--gold); font-weight: bold; font-size: 14px; text-transform: uppercase; letter-spacing: 1px; }
+        
+        /* Инпуты */
+        .input-group { margin-bottom: 15px; }
+        .input-group label { display: block; color: var(--muted); font-size: 12px; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 1px; }
+        .input-group input { width: 100%; padding: 14px; background: rgba(0,0,0,0.5); border: 1px solid var(--border); border-radius: 8px; color: var(--gold); font-size: 16px; outline: none; font-family: 'Share Tech Mono', monospace; }
+        .input-group input:focus { border-color: var(--gold); box-shadow: 0 0 10px rgba(234,179,8,0.3); }
+        .row { display: flex; gap: 10px; } .row .input-group { flex: 1; }
+        
+        .mode-sel { display: flex; gap: 10px; margin-bottom: 15px; }
+        .mode-btn { flex: 1; padding: 12px; text-align: center; border: 1px solid var(--border); border-radius: 8px; color: var(--muted); cursor: pointer; font-size: 14px; font-weight: bold; transition: 0.3s; background: transparent;}
+        .mode-btn.active { background: rgba(234,179,8,0.1); border-color: var(--gold); color: var(--gold); }
+        
+        /* Тест */
+        .test-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 15px; margin-bottom: 20px; }
+        .timer { background: rgba(0,0,0,0.6); border: 1px solid var(--border); padding: 8px 15px; border-radius: 8px; font-size: 18px; font-weight: bold; color: var(--gold); font-family: 'Share Tech Mono', monospace;}
+        .timer.danger { border-color: var(--red); color: var(--red); animation: pulse 0.5s infinite alternate; }
+        @keyframes pulse { from { opacity: 1; transform: scale(1); } to { opacity: 0.5; transform: scale(1.05); } }
+        
+        .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px; }
+        .stat { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 12px; text-align: center; }
+        .stat span { display: block; font-size: 11px; color: var(--muted); text-transform: uppercase; }
+        .stat b { font-size: 20px; color: var(--gold); }
+        
+        /* Карта прогресса */
+        .progress-map { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 20px; }
+        .map-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--border); transition: 0.3s; }
+        .map-dot.correct { background: var(--green); box-shadow: 0 0 8px var(--green); }
+        .map-dot.wrong { background: var(--red); box-shadow: 0 0 8px var(--red); }
+        .map-dot.current { border: 2px solid var(--gold); transform: scale(1.3); }
+
+        .q-card { background: var(--card); border: 1px solid var(--border); border-left: 4px solid var(--gold); border-radius: 12px; padding: 25px; margin-bottom: 20px; }
+        .q-text { font-size: 17px; margin-bottom: 25px; min-height: 50px; font-weight: 500; line-height: 1.6; }
+        
+        .opt { display: flex; align-items: flex-start; width: 100%; background: rgba(0,0,0,0.3); border: 1px solid var(--border); color: var(--text); padding: 14px; border-radius: 8px; font-size: 15px; text-align: left; margin-bottom: 12px; cursor: pointer; transition: 0.2s; }
+        .opt:hover:not(:disabled) { background: rgba(255,255,255,0.05); border-color: var(--gold); transform: translateX(5px); }
+        .opt.selected { border-color: var(--gold); background: rgba(234,179,8,0.1); }
+        .num { width: 28px; height: 28px; border: 1px solid var(--border); border-radius: 6px; display: flex; justify-content: center; align-items: center; margin-right: 15px; font-weight: bold; color: var(--muted); }
+        .opt.selected .num { border-color: var(--gold); color: var(--gold); }
+        
+        .nav { display: flex; justify-content: space-between; margin-top: 20px; }
+        .btn-nav { background: transparent; border: 1px solid var(--border); color: var(--muted); padding: 12px 20px; border-radius: 8px; cursor: pointer; font-size: 14px; }
+        .btn-main { background: var(--gold); color: #000; border: none; padding: 14px 25px; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 15px; text-transform: uppercase; letter-spacing: 1px; box-shadow: 0 4px 15px rgba(234,179,8,0.3); font-family: 'Share Tech Mono', monospace; }
+        .btn-main:disabled { opacity: 0.3; cursor: not-allowed; box-shadow: none; }
+        
+        .expl { display: none; background: rgba(16,185,129,0.1); border: 1px solid var(--green); padding: 15px; border-radius: 8px; margin-top: 15px; font-size: 14px; color: #a7f3d0; }
+        
+        /* Сертификат */
+        .cert-box { background: #fff; padding: 10px; border: 1px solid #999; color: #000; font-family: 'Times New Roman', serif; text-align: center; margin-bottom: 20px; position: relative; }
+        .cert-inner { border: 4px double #999; padding: 25px; position: relative; background-image: url('data:image/svg+xml;utf8,<svg width="100" height="100" xmlns="http://www.w3.org/2000/svg"><text x="50" y="50" font-size="20" transform="rotate(-45 50 50)" fill="rgba(0,0,0,0.03)">FSO RAV RP</text></svg>'); }
+        .cert-h1 { font-size: 24px; color: #b48c2a; text-transform: uppercase; font-weight: bold; }
+        .cert-h2 { font-size: 32px; color: #557e1a; letter-spacing: 6px; margin-bottom: 20px; font-weight: 900; text-transform: uppercase; }
+        .cert-name { font-size: 24px; font-weight: bold; font-style: italic; border-bottom: 1px solid #ccc; display: inline-block; padding: 0 20px; margin-bottom: 10px; }
+        .cert-rank { font-size: 16px; color: #d32f2f; font-weight: bold; margin-bottom: 15px; text-transform: uppercase; }
+        .cert-sub { font-size: 18px; font-weight: bold; margin-bottom: 20px; font-style: italic; }
+        .cert-grid { display: flex; flex-direction: column; align-items: center; font-size: 16px; margin-bottom: 20px; }
+        .cert-row { display: flex; justify-content: space-between; width: 80%; max-width: 400px; margin-bottom: 5px; }
+        .cert-grade { font-size: 40px; font-weight: bold; margin-top: 10px; }
+        .cert-foot { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 20px; font-size: 14px; color: #0066cc; font-family: Arial, sans-serif; }
+        .qr { width: 70px; height: 70px; }
+        
+        #modal { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.95); z-index: 9999; display: none; flex-direction: column; justify-content: center; align-items: center; padding: 20px; text-align: center; }
+        #modal img { max-width: 100%; max-height: 80vh; border: 2px solid var(--gold); border-radius: 8px; }
+        
+        /* Лекции */
+        .lec-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+        .lec-nav button { padding: 12px; background: var(--card); border: 1px solid var(--border); color: var(--muted); border-radius: 8px; cursor: pointer; font-weight: bold; transition: 0.3s; }
+        .lec-nav button.active { background: var(--gold); color: #000; border-color: var(--gold); }
+        
+        .lec-text { background: var(--card); padding: 25px; border-radius: 8px; border: 1px solid var(--border); font-size: 15px; line-height: 1.7; user-select: text; color: #cbd5e1; max-height: 65vh; overflow-y: auto; }
+        .lec-text h2 { color: var(--gold); margin-bottom: 15px; font-size: 22px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+        .lec-text h3 { color: #fff; margin: 25px 0 10px 0; font-size: 18px; text-transform: uppercase; letter-spacing: 1px; border-left: 3px solid var(--gold); padding-left: 10px; }
+        .lec-text p { margin-bottom: 15px; text-align: justify; }
+        .lec-text ul { margin-left: 20px; margin-bottom: 20px; } 
+        .lec-text li { margin-bottom: 10px; }
+        .lec-text strong { color: var(--gold); }
+        .lec-text .example { background: rgba(255,255,255,0.05); padding: 10px; border-radius: 5px; font-style: italic; margin: 10px 0; color: #94a3b8; border-left: 2px solid var(--muted); }
+        
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg); }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--gold); }
+
+        /* Настройки */
+        .config-wrapper { position: relative; margin-top: 30px; }
+        .config-blur-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border: 1px solid var(--border); border-radius: 8px; z-index: 10; display: flex; flex-direction: column; justify-content: center; align-items: center; color: var(--gold); font-weight: bold; cursor: pointer; transition: 0.3s; }
+        .config-blur-overlay:hover { background: rgba(15, 23, 42, 0.8); border-color: var(--gold); }
+        .config-blur-overlay .lock-icon { font-size: 32px; margin-bottom: 10px; text-shadow: 0 0 10px var(--gold); }
+        .config-blur-overlay span { font-size: 14px; text-align: center; padding: 10px; text-transform: uppercase; letter-spacing: 1px; }
+        .config { padding: 20px; border: 1px dashed var(--border); border-radius: 8px; font-size: 12px; color: var(--muted); background: rgba(0,0,0,0.4); transition: filter 0.5s; }
+        .config.locked { filter: blur(6px); pointer-events: none; user-select: none; }
+        .config input { width: 100%; padding: 10px; margin-bottom: 8px; background: transparent; border: 1px solid var(--border); color: var(--gold); border-radius: 4px; }
+        .btn-config { background: transparent; border: 1px solid var(--muted); color: var(--muted); padding: 8px; border-radius: 4px; width: 100%; margin-bottom: 15px; cursor: pointer; }
+
+        .hidden { display: none !important; }
+        
+        @keyframes shake { 0% { transform: translateX(0); } 25% { transform: translateX(-5px); } 50% { transform: translateX(5px); } 75% { transform: translateX(-5px); } 100% { transform: translateX(0); } }
+        .shake { animation: shake 0.3s; border-color: var(--red) !important; }
+    </style>
+</head>
+<body oncontextmenu="return false;">
+
+    <div class="grid-bg"></div>
+    <canvas id="matrix"></canvas>
+
+    <div id="focus-overlay">
+        <div style="font-size: 60px; margin-bottom: 20px;">🚨</div>
+        <h1 style="font-size: 24px; margin-bottom: 10px;">СПИСЫВАНИЕ ЗАФИКСИРОВАНО</h1>
+        <p style="color: #cbd5e1; font-size: 16px;">Попытка свернуть окно или переключить вкладку.<br>Экзамен АННУЛИРОВАН. Возврат в меню...</p>
+    </div>
+
+    <div id="modal">
+        <p style="color: var(--gold); margin-bottom: 15px; font-size: 16px; font-weight: bold;">УДЕРЖИВАЙТЕ ПАЛЕЦ НА КАРТИНКЕ,<br>ЧТОБЫ СОХРАНИТЬ ЕЁ В ГАЛЕРЕЮ</p>
+        <img id="modal-img" src="" alt="Сертификат">
+        <button type="button" onclick="document.getElementById('modal').style.display='none'" style="margin-top: 20px; padding: 12px 25px; background: var(--gold); border: none; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 16px;">ЗАКРЫТЬ</button>
+    </div>
+
+    <div class="hud">
+        <div class="hud-item"><div class="blink"></div> SECURE</div>
+        <div class="hud-item">👤 <span id="hud-name">ГОСТЬ</span></div>
+        <div class="hud-item">🎖️ <span id="hud-rank">РЯДОВОЙ</span></div>
+        <div class="hud-item" id="clock">00:00:00</div>
+    </div>
+
+    <div class="container">
+        <div id="menu-screen">
+            <div class="header">
+                <h1>ФСО | КРЕПОСТЬ</h1>
+                <p>RAV RP · Отдел ГУО</p>
+            </div>
+
+            <button type="button" class="card" onclick="openLectures()" style="border-color: var(--gold);">
+                <span class="badge" style="background: rgba(234,179,8,0.2);">ЗАКРЫТЫЙ ДОСТУП</span>
+                <h2>📚 КОРПУС ЛЕКЦИЙ</h2>
+                <p>Учебные материалы ФСО</p>
+                <div class="btn-text">ЧИТАТЬ →</div>
+            </button>
+
+            <button type="button" class="card" onclick="promptDetails('ustav')">
+                <span class="badge">40 ВОПРОСОВ</span>
+                <h2>УСТАВ УФСО</h2>
+                <p>Полная проверка знания положений Устава.</p>
+                <div class="btn-text">НАЧАТЬ →</div>
+            </button>
+
+            <button type="button" class="card" onclick="promptDetails('postavki')">
+                <span class="badge">15 ВОПРОСОВ</span>
+                <h2>ГОС. ПОСТАВКИ</h2>
+                <p>Действия колонны и поведение при нападении.</p>
+                <div class="btn-text">НАЧАТЬ →</div>
+            </button>
+
+            <button type="button" class="card" onclick="promptDetails('obrashenie')">
+                <span class="badge">15 ВОПРОСОВ</span>
+                <h2>СУБОРДИНАЦИЯ</h2>
+                <p>Правильный тон общения с офицерами.</p>
+                <div class="btn-text">НАЧАТЬ →</div>
+            </button>
+
+            <button type="button" class="card" onclick="promptDetails('post')">
+                <span class="badge">15 ВОПРОСОВ</span>
+                <h2>НЕСЕНИЕ ПОСТА</h2>
+                <p>Дисциплина на КПП и проверка документов.</p>
+                <div class="btn-text">НАЧАТЬ →</div>
+            </button>
+
+            <button type="button" class="card" onclick="promptDetails('blackops')" style="border-color: var(--red);">
+                <span class="badge" style="color: var(--red); border-color: var(--red);">TOP SECRET</span>
+                <h2 style="color: var(--red);">BLACK OPS</h2>
+                <p>5 экстремальных ситуаций. Только для спецназа.</p>
+                <div class="btn-text" style="color: var(--red);">НАЧАТЬ →</div>
+            </button>
+
+            <div class="config-wrapper">
+                <div class="config-blur-overlay" id="config-overlay" onclick="unlockConfig()">
+                    <div class="lock-icon">🔒</div>
+                    <span>СИСТЕМНЫЕ НАСТРОЙКИ<br>НАЖМИТЕ ДЛЯ ВВОДА ПАРОЛЯ</span>
+                </div>
+                
+                <div class="config locked" id="config-content">
+                    <b>[ DISCORD WEBHOOK ]</b>
+                    <input type="text" id="wh-discord" placeholder="https://discord.com/api/webhooks/...">
+                    <button type="button" class="btn-config" onclick="saveWH()">СОХРАНИТЬ DISCORD</button>
+                    
+                    <b>[ TELEGRAM BOT ]</b>
+                    <input type="text" id="tg-token" placeholder="Token (от BotFather)">
+                    <input type="text" id="tg-chat" placeholder="Chat ID (от UserInfoBot)">
+                    <button type="button" class="btn-config" onclick="saveTG()">СОХРАНИТЬ TELEGRAM</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="lec-auth" class="hidden">
+            <div class="test-header">
+                <button type="button" class="btn-nav" onclick="goBack()">← НАЗАД</button>
+                <h3>ДОСТУП К ЛЕКЦИЯМ</h3>
+            </div>
+            <div class="q-card">
+                <div class="input-group"><label>Ваше имя и звание</label><input type="text" id="lec-name" placeholder="Майор Петров"></div>
+                <div class="input-group"><label>Пароль доступа</label><input type="password" id="lec-pass" placeholder="****"></div>
+                <button type="button" class="btn-main" style="width:100%;" onclick="checkLecPass()">ВОЙТИ</button>
+            </div>
+        </div>
+
+        <div id="lec-screen" class="hidden">
+            <div class="test-header">
+                <button type="button" class="btn-nav" onclick="goBack()">← НАЗАД</button>
+                <h3 style="color: var(--gold);">БАЗА ЗНАНИЙ</h3>
+            </div>
+            <div class="lec-nav">
+                <button type="button" id="b-ustav" onclick="showLec('ustav')">УСТАВ</button>
+                <button type="button" id="b-postavki" onclick="showLec('postavki')">ПОСТАВКИ</button>
+                <button type="button" id="b-obrashenie" onclick="showLec('obrashenie')">СУБОРДИНАЦИЯ</button>
+                <button type="button" id="b-post" onclick="showLec('post')">ПОСТ</button>
+            </div>
+            <div class="lec-text" id="lec-content"></div>
+        </div>
+
+        <div id="details-screen" class="hidden">
+            <div class="test-header">
+                <button type="button" class="btn-nav" onclick="goBack()">← НАЗАД</button>
+                <h3>ИДЕНТИФИКАЦИЯ</h3>
+            </div>
+            <div class="q-card">
+                <div class="mode-sel">
+                    <div class="mode-btn active" id="m-exam" onclick="setMode('exam')">🔥 ЭКЗАМЕН</div>
+                    <div class="mode-btn" id="m-train" onclick="setMode('train')">🎓 ОБУЧЕНИЕ</div>
+                </div>
+                <div class="row">
+                    <div class="input-group"><label>Фамилия</label><input type="text" id="i-surname" placeholder="Иванов"></div>
+                    <div class="input-group"><label>Имя</label><input type="text" id="i-name" placeholder="Иван"></div>
+                </div>
+                <div class="input-group"><label>Ваше звание</label><input type="text" id="i-rank" placeholder="Сержант ГУО"></div>
+                <div class="input-group" style="border-top:1px dashed var(--border); padding-top:15px; margin-top:5px;">
+                    <label>Кто проводит экзамен</label><input type="text" id="i-examiner" placeholder="Майор Петров">
+                </div>
+                <button type="button" class="btn-main" style="width:100%;" onclick="startTest()">ЗАПУСТИТЬ ПРОТОКОЛ</button>
+            </div>
+        </div>
+
+        <div id="test-screen" class="hidden">
+            <div class="test-header">
+                <div style="font-size:24px; color:var(--gold);">🛡️</div>
+                <div class="timer" id="timer">20:00</div>
+            </div>
+            <div class="stats">
+                <div class="stat"><span>ВОПРОС</span><b><span id="c-q">1</span> / <span id="t-q">10</span></b></div>
+                <div class="stat"><span>ВЕРНО</span><b id="c-score">0</b></div>
+            </div>
+            <div class="progress-map" id="progress-map"></div>
+            <div class="q-card">
+                <div class="q-text" id="q-text">Загрузка...</div>
+                <div id="options"></div>
+                <div class="expl" id="expl"></div>
+                <div class="nav">
+                    <button type="button" class="btn-nav" id="btn-prev" onclick="prevQ()" disabled>← НАЗАД</button>
+                    <button type="button" class="btn-main" id="btn-next" onclick="nextQ()" disabled>ОТВЕТИТЬ</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="result-screen" class="hidden">
+            <div id="cert-capture">
+                <div class="cert-box">
+                    <div class="cert-inner">
+                        <div style="display:flex; justify-content:center; align-items:center; gap:15px; margin-bottom:15px;">
+                            <span style="font-size:28px; color:#4caf50;">✔️</span>
+                            <div>
+                                <div class="cert-h1">RAV RP Test Pad</div>
+                                <div class="cert-h2">СЕРТИФИКАТ</div>
+                            </div>
+                            <span style="font-size:28px; color:#4caf50;">✔️</span>
+                        </div>
+                        <div style="font-size:16px; margin-bottom:10px;">выдан пользователю</div>
+                        <div class="cert-name" id="r-name">Иванов Иван</div>
+                        <div class="cert-rank" id="r-rank">Звание: ЛЕЙТЕНАНТ</div>
+                        <div style="font-size:16px; margin-bottom:10px;">в том, что он(а) прошел(а) тест</div>
+                        <div class="cert-sub" id="r-subject">Устав УФСО</div>
+                        <div class="cert-grid">
+                            <div class="cert-row"><span>Количество правильных ответов</span><span id="r-score">0/0</span></div>
+                            <div class="cert-row"><span>Процент правильных ответов (%)</span><span id="r-percent">0</span></div>
+                            <div class="cert-row" style="margin-top:10px; align-items:center;"><b>Ваша оценка:</b><span class="cert-grade" id="r-grade">5</span></div>
+                        </div>
+                        <div class="cert-foot">
+                            <div style="text-align:left;">
+                                <span style="text-decoration:underline; font-style:italic;">rav-rp.gov</span><br>
+                                <span id="r-date">01.01.2024</span>
+                            </div>
+                            <img class="qr" id="r-qr" src="" alt="QR">
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <button type="button" class="btn-main" style="width:100%; margin-bottom:10px; background:#3b82f6; box-shadow:none;" onclick="downloadCert()">📥 СОХРАНИТЬ СЕРТИФИКАТ</button>
+            <button type="button" class="btn-main" style="width:100%; background:transparent; border:1px solid var(--gold); color:var(--gold); box-shadow:none;" onclick="goBack()">ВЕРНУТЬСЯ В МЕНЮ</button>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. СУПЕР-АНТИЧИТ (FORTRESS)
+        // ==========================================
+        let testStrictMode = false; 
+
+        document.oncontextmenu = function() { return false; };
+        document.addEventListener('copy', function(e) { if(testStrictMode) e.preventDefault(); });
+        document.addEventListener('cut', function(e) { if(testStrictMode) e.preventDefault(); });
+        document.addEventListener('paste', function(e) { if(testStrictMode) e.preventDefault(); });
+        
+        document.onkeydown = function(e) {
+            if(!testStrictMode) return;
+            if(e.keyCode == 123 || e.keyCode == 116) return false; // F12, F5
+            if(e.ctrlKey && e.shiftKey && (e.keyCode == 'I'.charCodeAt(0) || e.keyCode == 'J'.charCodeAt(0) || e.keyCode == 'C'.charCodeAt(0))) return false;
+            if(e.ctrlKey && e.keyCode == 'U'.charCodeAt(0)) return false;
+            if(e.ctrlKey && e.keyCode == 'C'.charCodeAt(0)) return false;
+            if(e.ctrlKey && e.keyCode == 'V'.charCodeAt(0)) return false;
+        };
+
+        function handleCheat() {
+            if(!testStrictMode) return;
+            testStrictMode = false;
+            clearInterval(timer);
+            
+            beep('err');
+            setTimeout(() => beep('err'), 300);
+            setTimeout(() => beep('err'), 600);
+
+            document.getElementById('focus-overlay').style.display = 'flex';
+            speak("Внимание. Попытка списывания. Экзамен аннулирован.", true);
+
+            setTimeout(() => {
+                document.getElementById('focus-overlay').style.display = 'none';
+                goBack();
+                alert("🚨 ЭКЗАМЕН АННУЛИРОВАН! Зафиксирована попытка списывания (переключение вкладки/окна).");
+            }, 3000);
+        }
+
+        document.addEventListener("visibilitychange", () => {
+            if (document.hidden && testStrictMode) handleCheat();
+        });
+
+        window.addEventListener("blur", () => {
+            if (testStrictMode) handleCheat();
+        });
+
+        history.pushState(null, null, location.href);
+        window.onpopstate = function () {
+            if (testStrictMode) {
+                history.go(1);
+                handleCheat();
+            } else {
+                history.go(1); 
+            }
+        };
+
+        function enableFullscreen() {
+            try {
+                if (document.documentElement.requestFullscreen) {
+                    document.documentElement.requestFullscreen();
+                } else if (document.documentElement.webkitRequestFullscreen) {
+                    document.documentElement.webkitRequestFullscreen();
+                }
+            } catch(e){}
+        }
+
+        function disableFullscreen() {
+            try {
+                if (document.exitFullscreen && document.fullscreenElement) {
+                    document.exitFullscreen();
+                }
+            } catch(e){}
+        }
+
+        document.addEventListener('fullscreenchange', () => {
+            if (!document.fullscreenElement && testStrictMode) {
+                handleCheat(); 
+            }
+        });
+
+        // ==========================================
+        // 2. БЕЗОПАСНЫЕ ФУНКЦИИ И ГОЛОС
+        // ==========================================
+        let xp = 0;
+        try { xp = parseInt(localStorage.getItem('fso_xp')) || 0; } catch(e) { console.log("LocalStorage blocked"); }
+
+        function updateHUD() {
+            try {
+                let r = "РЯДОВОЙ"; 
+                if(xp>=100)r="СЕРЖАНТ"; if(xp>=250)r="ЛЕЙТЕНАНТ"; if(xp>=500)r="КАПИТАН"; if(xp>=1000)r="МАЙОР"; if(xp>=2000)r="ПОЛКОВНИК"; if(xp>=5000)r="ГЕНЕРАЛ";
+                document.getElementById('hud-rank').innerText = r;
+            } catch(e){}
+        }
+        updateHUD();
+
+        setInterval(() => {
+            const now = new Date();
+            document.getElementById('clock').innerText = now.toLocaleTimeString('ru-RU');
+        }, 1000);
+
+        function speak(text, isFemale = false) {
+            try {
+                if ('speechSynthesis' in window) {
+                    window.speechSynthesis.cancel();
+                    let u = new SpeechSynthesisUtterance(text); 
+                    u.lang = 'ru-RU'; 
+                    u.pitch = isFemale ? 1.5 : 0.8; 
+                    u.rate = isFemale ? 1.0 : 1.1;
+                    if (isFemale) {
+                        let voices = window.speechSynthesis.getVoices();
+                        let femaleVoice = voices.find(v => v.lang.includes('ru') && (v.name.includes('Female') || v.name.includes('Google') || v.name.includes('Milena') || v.name.includes('Alena')));
+                        if (femaleVoice) u.voice = femaleVoice;
+                    }
+                    window.speechSynthesis.speak(u);
+                }
+            } catch(e){}
+        }
+
+        let actx;
+        function beep(type) {
+            try {
+                if(!actx) actx = new (window.AudioContext||window.webkitAudioContext)();
+                if(actx.state==='suspended') actx.resume();
+                let o = actx.createOscillator(), g = actx.createGain();
+                o.connect(g); g.connect(actx.destination);
+                if(type==='click') { o.type='square'; o.frequency.setValueAtTime(600, actx.currentTime); g.gain.setValueAtTime(0.05, actx.currentTime); g.gain.exponentialRampToValueAtTime(0.01, actx.currentTime+0.1); o.start(); o.stop(actx.currentTime+0.1); }
+                if(type==='err') { o.type='sawtooth'; o.frequency.setValueAtTime(150, actx.currentTime); g.gain.setValueAtTime(0.1, actx.currentTime); g.gain.exponentialRampToValueAtTime(0.01, actx.currentTime+0.3); o.start(); o.stop(actx.currentTime+0.3); }
+                if(type==='ok') { o.type='sine'; [440,554,659].forEach((f,i)=>o.frequency.setValueAtTime(f, actx.currentTime+i*0.1)); g.gain.setValueAtTime(0.1, actx.currentTime); g.gain.exponentialRampToValueAtTime(0.01, actx.currentTime+0.5); o.start(); o.stop(actx.currentTime+0.5); }
+                if(type==='heartbeat') { o.type='sine'; o.frequency.setValueAtTime(60, actx.currentTime); g.gain.setValueAtTime(0.2, actx.currentTime); g.gain.exponentialRampToValueAtTime(0.01, actx.currentTime+0.2); o.start(); o.stop(actx.currentTime+0.2); }
+            } catch(e){}
+        }
+
+        // ==========================================
+        // 3. МАТРИЦА
+        // ==========================================
+        try {
+            const cv = document.getElementById('matrix'), cx = cv.getContext('2d');
+            let w = window.innerWidth, h = window.innerHeight;
+            cv.width=w; cv.height=h;
+            const chars = "FSO1712RAVRP".split(""); const fs = 16; const cols = w/fs; const drops = Array(Math.floor(cols)).fill(1);
+            setInterval(() => {
+                cx.fillStyle="rgba(3,7,18,0.1)"; cx.fillRect(0,0,w,h);
+                cx.fillStyle="#10b981"; cx.font=fs+"px monospace";
+                for(let i=0;i<drops.length;i++){ 
+                    cx.fillText(chars[Math.floor(Math.random()*chars.length)], i*fs, drops[i]*fs); 
+                    if(drops[i]*fs>h && Math.random()>0.95) drops[i]=0; 
+                    drops[i]++; 
+                }
+            }, 50);
+            window.addEventListener('resize', ()=>{ w=window.innerWidth; h=window.innerHeight; cv.width=w; cv.height=h; });
+        } catch(e){}
+
+        // ==========================================
+        // 4. ГЛОБАЛЬНЫЕ ФУНКЦИИ
+        // ==========================================
+        var cKey="", cIdx=0, ans=[], isBonus=false, timer, tLeft=0;
+        var surname="", name="", rank="", examiner="", qArr=[], isTrain=false, combo=0;
+
+        // ФУНКЦИЯ ПЕРЕМЕШИВАНИЯ (Фишер-Йетс)
+        function shuffleArray(array) {
+            let currentIndex = array.length, randomIndex;
+            while (currentIndex != 0) {
+                randomIndex = Math.floor(Math.random() * currentIndex);
+                currentIndex--;
+                [array[currentIndex], array[randomIndex]] = [array[randomIndex], array[currentIndex]];
+            }
+            return array;
+        }
+
+        function openLectures() { beep('click'); document.getElementById('menu-screen').classList.add('hidden'); document.getElementById('lec-auth').classList.remove('hidden'); }
+        function promptDetails(k) { beep('click'); cKey=k; document.getElementById('menu-screen').classList.add('hidden'); document.getElementById('details-screen').classList.remove('hidden'); }
+        
+        function goBack() { 
+            clearInterval(timer); 
+            testStrictMode = false; 
+            disableFullscreen();
+            document.getElementById('menu-screen').classList.add('hidden'); 
+            document.getElementById('details-screen').classList.add('hidden'); 
+            document.getElementById('test-screen').classList.add('hidden'); 
+            document.getElementById('result-screen').classList.add('hidden'); 
+            document.getElementById('lec-auth').classList.add('hidden'); 
+            document.getElementById('lec-screen').classList.add('hidden'); 
+            document.getElementById('menu-screen').classList.remove('hidden'); 
+        }
+        
+        function setMode(m) { isTrain=(m==='train'); document.getElementById('m-exam').classList.toggle('active',!isTrain); document.getElementById('m-train').classList.toggle('active',isTrain); }
+        
+        function unlockConfig() {
+            let pass = prompt("Введите код доступа к системным настройкам:");
+            if (pass === "2611") {
+                document.getElementById('config-overlay').style.display = 'none';
+                document.getElementById('config-content').classList.remove('locked');
+                beep('ok');
+            } else if (pass !== null) {
+                alert("❌ Неверный код!"); beep('err');
+            }
+        }
+
+        function checkLecPass() {
+            if(document.getElementById('lec-pass').value === "1712") {
+                document.getElementById('lec-auth').classList.add('hidden'); document.getElementById('lec-screen').classList.remove('hidden');
+                showLec('ustav'); speak("Доступ разрешен.", true);
+                let n = document.getElementById('lec-name').value || "Неизвестно";
+                sendLog({title:"📚 Вход в лекции", color:3447003, description:`Экзаменатор: ${n}`}, `📚 <b>Вход в лекции:</b> ${n}`);
+            } else { alert("Неверный пароль!"); beep('err'); }
+        }
+        
+        function showLec(k) { 
+            document.querySelectorAll('.lec-nav button').forEach(function(b){ b.classList.remove('active'); }); 
+            document.getElementById('b-'+k).classList.add('active'); 
+            document.getElementById('lec-content').innerHTML = lecData[k]; 
+        }
+
+        function startTest() {
+            try {
+                if (!cKey || !qData[cKey]) { alert("Ошибка: тест не выбран."); goBack(); return; }
+
+                surname = document.getElementById('i-surname').value.trim()||"Неизвестно";
+                name = document.getElementById('i-name').value.trim()||"Неизвестно";
+                rank = document.getElementById('i-rank').value.trim()||"Без звания";
+                examiner = document.getElementById('i-examiner').value.trim()||"Не указан";
+                document.getElementById('hud-name').innerText = name.toUpperCase();
+                
+                cIdx=0; ans=[]; isBonus=false; combo=0;
+                document.getElementById('expl').style.display='none';
+                
+                // 1. Копируем вопросы
+                qArr = JSON.parse(JSON.stringify(qData[cKey].q));
+                
+                // 2. Перемешиваем сами вопросы
+                qArr = shuffleArray(qArr);
+                
+                // 3. Перемешиваем варианты ответов внутри каждого вопроса
+                qArr.forEach(function(item) { 
+                    var cr = item.o[item.c]; 
+                    item.o = shuffleArray(item.o); 
+                    item.c = item.o.indexOf(cr); 
+                });
+
+                testStrictMode = true;
+                enableFullscreen();
+
+                if (isTrain) { document.getElementById('timer').style.display='none'; clearInterval(timer); } 
+                else {
+                    document.getElementById('timer').style.display='block';
+                    tLeft = cKey==='blackops'?10*60:20*60; updateTimer();
+                    clearInterval(timer); 
+                    timer = setInterval(function(){ 
+                        tLeft--; updateTimer(); 
+                        if(tLeft<=60) {
+                            document.getElementById('timer').classList.add('danger'); 
+                            if(tLeft%2===0) beep('heartbeat');
+                        }
+                        if(tLeft<=0) finish(); 
+                    }, 1000);
+                }
+
+                document.getElementById('t-q').innerText = qArr.length;
+                document.getElementById('c-score').innerText = "0";
+                
+                const map = document.getElementById('progress-map');
+                map.innerHTML = '';
+                for(let i=0; i<qArr.length; i++) {
+                    const dot = document.createElement('div');
+                    dot.className = 'map-dot';
+                    dot.id = 'dot-' + i;
+                    map.appendChild(dot);
+                }
+
+                document.getElementById('details-screen').classList.add('hidden'); 
+                document.getElementById('test-screen').classList.remove('hidden');
+                speak("Протокол " + qData[cKey].title + " запущен. Режим строгой безопасности.", true);
+                loadQ();
+            } catch(e) { alert("Ошибка при запуске: " + e.message); }
+        }
+
+        function updateTimer() { var m=Math.floor(tLeft/60).toString().padStart(2,'0'), s=(tLeft%60).toString().padStart(2,'0'); document.getElementById('timer').innerText=m+":"+s; }
+
+        function typeWriter(el, txt, i) { if(i===undefined) i=0; if(i===0) el.innerHTML=''; if(i<txt.length){ el.innerHTML+=txt.charAt(i); setTimeout(function(){ typeWriter(el,txt,i+1); },15); } }
+
+        function loadQ() {
+            var arr = isBonus ? bonus[cKey] : qArr;
+            var q = arr[cIdx];
+            document.getElementById('c-q').innerText = cIdx+1; 
+            document.getElementById('t-q').innerText = arr.length;
+            typeWriter(document.getElementById('q-text'), q.q);
+            
+            document.querySelectorAll('.map-dot').forEach(d => d.classList.remove('current'));
+            const currentDot = document.getElementById('dot-' + cIdx);
+            if(currentDot) currentDot.classList.add('current');
+
+            var btnN = document.getElementById('btn-next'), btnP = document.getElementById('btn-prev');
+            btnP.disabled = (cIdx===0);
+            btnN.disabled = true; btnN.innerText = (cIdx===arr.length-1)?"ЗАВЕРШИТЬ":"ДАЛЕЕ";
+            document.getElementById('expl').style.display='none';
+
+            var html = '';
+            var letters = ['A','B','C','D'];
+            q.o.forEach(function(opt, i) {
+                var sel = ans[cIdx]===i ? 'selected' : '';
+                if(sel && !isTrain) btnN.disabled = false;
+                html += '<button type="button" class="opt '+sel+'" onclick="pick('+i+', this)"><div class="num">'+letters[i]+'</div><span>'+opt+'</span></button>';
+            });
+            document.getElementById('options').innerHTML = html;
+        }
+
+        function pick(i, el) {
+            beep('click'); var q = (isBonus?bonus[cKey]:qArr)[cIdx];
+            document.querySelectorAll('.opt').forEach(function(b){ b.classList.remove('selected'); });
+            el.classList.add('selected'); ans[cIdx]=i;
+            
+            if(isTrain) {
+                var ok = i===q.c;
+                const currentDot = document.getElementById('dot-' + cIdx);
+                
+                if(ok) { 
+                    el.style.borderColor='var(--gold)'; 
+                    beep('ok'); 
+                    if(currentDot) currentDot.classList.add('correct');
+                    combo++;
+                    if(combo >= 5) { 
+                        confetti({particleCount: 50, spread: 60, origin: {y: 0.8}, colors: ['#eab308', '#10b981']}); 
+                        combo = 0; 
+                    }
+                    speak("Это правильный ответ. Продолжайте дальше.", true);
+                } else { 
+                    el.classList.add('shake');
+                    el.style.borderColor='var(--red)'; 
+                    beep('err'); 
+                    if(currentDot) currentDot.classList.add('wrong');
+                    document.querySelectorAll('.opt')[q.c].style.borderColor='var(--gold)'; 
+                    speak("Ошибка. Правильный ответ выделен.", true);
+                    combo = 0;
+                }
+                document.getElementById('expl').innerHTML = '<b>'+(ok?'✅ ВЕРНО!':'❌ ОШИБКА!')+'</b><br>'+q.e;
+                document.getElementById('expl').style.display='block';
+                document.querySelectorAll('.opt').forEach(function(b){ b.disabled=true; });
+                document.getElementById('btn-next').disabled=false;
+            } else { 
+                document.getElementById('btn-next').disabled=false; 
+            }
+        }
+
+        function prevQ() { if(cIdx>0){ cIdx--; loadQ(); } }
+        function nextQ() { var arr = isBonus?bonus[cKey]:qArr; if(cIdx<arr.length-1){ cIdx++; loadQ(); } else finish(); }
+
+        function finish() {
+            clearInterval(timer); 
+            testStrictMode = false; 
+            disableFullscreen();
+            
+            var arr = isBonus?bonus[cKey]:qArr, score=0;
+            for(var i=0; i<arr.length; i++){ 
+                if(ans[i]===arr[i].c) {
+                    score++;
+                    const dot = document.getElementById('dot-'+i);
+                    if(dot) dot.classList.add('correct');
+                } else {
+                    const dot = document.getElementById('dot-'+i);
+                    if(dot) dot.classList.add('wrong');
+                }
+            }
+
+            if(!isBonus && !isTrain) {
+                var pct=(score/arr.length)*100;
+                if(pct>=70 && pct<90) { 
+                    cIdx=0; ans=[]; isBonus=true; tLeft=5*60; updateTimer(); document.getElementById('timer').classList.remove('danger'); 
+                    timer=setInterval(function(){ tLeft--; updateTimer(); if(tLeft<=60) document.getElementById('timer').classList.add('danger'); if(tLeft<=0) finish(); },1000); 
+                    loadQ(); speak("Включен дополнительный протокол.", true); return; 
+                }
+            }
+            showRes(score);
+        }
+
+        function showRes(score) {
+            beep('ok'); document.getElementById('test-screen').classList.add('hidden'); document.getElementById('result-screen').classList.remove('hidden');
+            var arr = isBonus?bonus[cKey]:qArr, tot=arr.length, pct=(score/tot)*100, grade=2;
+            if(isBonus) grade = score===2?5:4; else { if(pct>=90)grade=5; else if(pct>=70)grade=4; else if(pct>=50)grade=3; }
+            if(grade===5) confetti({particleCount:300, spread:120, origin:{y:0.6}, colors:['#eab308','#10b981','#fff']});
+
+            let certRank = "РЯДОВОЙ";
+            if(grade === 5) certRank = "ЛЕЙТЕНАНТ";
+            else if(grade === 4) certRank = "СЕРЖАНТ";
+            else if(grade === 3) certRank = "ЕФРЕЙТОР";
+            else certRank = "НОВОБРАНЕЦ";
+
+            document.getElementById('r-qr').src = "https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=RAV-RP-FSO-VERIFIED-"+score+"-"+grade+"&color=557e1a";
+            document.getElementById('r-name').innerText = surname + " " + name;
+            document.getElementById('r-rank').innerText = "Присвоено звание: " + certRank;
+            document.getElementById('r-subject').innerText = qData[cKey].title;
+            document.getElementById('r-score').innerText = score + " / " + tot;
+            document.getElementById('r-percent').innerText = Math.round(pct);
+            document.getElementById('r-grade').innerText = grade;
+            document.getElementById('r-date').innerText = new Date().toLocaleDateString('ru-RU');
+            
+            speak("Экзамен завершен. Оценка: " + grade + ". Вам присвоено звание: " + certRank, true);
+            if(!isTrain) { xp += grade===5?100:(grade===4?50:10); try{localStorage.setItem('fso_xp',xp);}catch(e){} updateHUD(); }
+            sendLog({title:"🎖️ РЕЗУЛЬТАТ", color:grade===5?3066993:15158332, fields:[{name:"Сотрудник",value:"**"+surname+" "+name+"**\n"+rank,inline:true},{name:"Оценка",value:"**"+grade+"**",inline:true}]}, `🎖️ <b>Результат:</b> ${surname} ${name} - Оценка: ${grade} (${certRank})`);
+        }
+
+        function downloadCert() {
+            beep('click'); var c = document.getElementById('cert-capture'), clone = c.cloneNode(true);
+            clone.style.cssText = 'position:absolute; left:-9999px; top:0; width:600px; background:#fff;'; document.body.appendChild(clone);
+            setTimeout(function(){
+                html2canvas(clone, {scale:2, useCORS:true, backgroundColor:'#fff'}).then(function(cv) {
+                    document.body.removeChild(clone);
+                    document.getElementById('modal-img').src = cv.toDataURL('image/png');
+                    document.getElementById('modal').style.display='flex';
+                }).catch(function(e) { document.body.removeChild(clone); alert('Ошибка сохранения.'); });
+            }, 300);
+        }
+
+        // ==========================================
+        // 5. ЛЕКЦИИ
+        // ==========================================
+        const lecData = {
+            ustav: `
+                <h2>Устав Федеральной службы охраны (ФСО)</h2>
+                <p>Настоящий Устав регламентирует порядок несения службы, права, обязанности и запреты для сотрудников отдела ГУО на сервере RAV RP. Служба в ФСО приравнивается к воинской. Незнание Устава не освобождает от ответственности и влечет за собой дисциплинарное взыскание.</p>
+                
+                <h3>1. Общие положения</h3>
+                <p><strong>ФСО</strong> — это элитное государственное военизированное подразделение, подчиняющееся напрямую Правительству. Мы — щит государства. Сотрудники ФСО действуют строго в рамках законодательства RAV RP (УК, КоАП, ПК).</p>
+                <p><strong>Главная цель:</strong> Обеспечение безопасности объектов государственной охраны (Правительство, Прокуратура), высших должностных лиц (Мэр, Губернатор, Судьи) и стратегических грузов.</p>
+                <ul>
+                    <li>Приказы старших по званию обязательны к беспрекословному исполнению.</li>
+                    <li>Сотрудник обязан знать и соблюдать субординацию (см. раздел "Субординация").</li>
+                </ul>
+
+                <h3>2. Основные обязанности сотрудника</h3>
+                <ul>
+                    <li><strong>Охрана объектов:</strong> Несение службы на КПП Правительства и Прокуратуры, патрулирование периметра. Вы не имеете права покидать пост.</li>
+                    <li><strong>Сопровождение:</strong> Охрана первых лиц и ценных грузов (финансовые и государственные поставки). Колонна движется строго по регламенту.</li>
+                    <li><strong>Контроль:</strong> Проверка документов, пресечение незаконного проникновения на охраняемую территорию. Любой гражданин без пропуска — нарушитель.</li>
+                    <li><strong>Фиксация:</strong> Обязательное включение нагрудного видеорегистратора (боди-камеры) на протяжении всей смены. Без записи ваши действия и баллы не засчитываются, а в случае спорной ситуации вы не сможете доказать свою правоту.</li>
+                </ul>
+
+                <h3>3. Права сотрудника</h3>
+                <p>Сотрудник ФСО наделен широкими полномочиями, но их применение должно быть законным:</p>
+                <ul>
+                    <li>Требовать от граждан и должностных лиц соблюдения пропускного режима.</li>
+                    <li>Проверять документы, удостоверяющие личность, а также документы на транспорт и грузы.</li>
+                    <li>Ограничивать или запрещать движение транспорта и пешеходов на охраняемой территории.</li>
+                    <li>Применять физическую силу, спецсредства (наручники, дубинки) и огнестрельное оружие в случаях, прямо предусмотренных законом (при прямой угрозе жизни или защите объекта).</li>
+                </ul>
+
+                <h3>4. Строгие запреты (Нарушение = Мгновенное Увольнение)</h3>
+                <ul>
+                    <li><strong>NonRP / MetaGaming / PowerGaming.</strong> (Любые действия, ломающие ролевую игру).</li>
+                    <li><strong>AFK (Сон на посту):</strong> Отход от компьютера, сворачивание игры во время службы.</li>
+                    <li><strong>Коррупция:</strong> Взятки, «крышевание» криминала, пропуск нарушителей за деньги или по дружбе.</li>
+                    <li><strong>Оставление поста:</strong> Самовольный уход с КПП без смены или разрешения начальника.</li>
+                    <li><strong>Нарушение субординации:</strong> Грубость, нецензурная лексика, обращение на «Ты» к старшим.</li>
+                </ul>
+            `,
+            postavki: `
+                <h2>Лекция: Поставочные мероприятия</h2>
+                <p>Поставка — это перевозка особо ценных грузов (денег, оружия, документов), требующая максимальной дисциплины. Любая ошибка ведет к потере груза и провалу операции. Поставка — это не гонки, это строгая работа в команде.</p>
+
+                <h3>1. Роли в автомобильной колонне</h3>
+                <p>До выезда Старший колонны распределяет роли. Самовольно менять порядок машин и позиции <strong>запрещено</strong>.</p>
+                <ul>
+                    <li><strong>Головная машина (Ведущий):</strong> Едет первым. Задача: следить за обстановкой впереди, докладывать о ДТП, перекрытиях или подозрительных автомобилях.</li>
+                    <li><strong>Машина с грузом (Центр):</strong> Самый защищенный автомобиль в колонне. Задача: строго следовать маршруту и не останавливаться.</li>
+                    <li><strong>Замыкающая машина (Замыкающий):</strong> Едет позади всех. Задача: контролировать тыл, фиксировать попытки обгона или преследования, перекрывать путь гражданским авто.</li>
+                </ul>
+
+                <h3>2. Правила движения и подготовки</h3>
+                <ul>
+                    <li>Перед выездом каждый сотрудник обязан: надеть форму, включить боди-камеру, пройти брифинг (выслушать маршрут и кодовые слова).</li>
+                    <li><strong>Дистанция:</strong> Строго от 5 до 10 метров между машинами. Слишком близко — риск ДТП, слишком далеко — колонну легко разорвать.</li>
+                    <li><strong>Запрет обгонов:</strong> Движение строго по порядку. Менять позиции в колонне запрещено без приказа старшего.</li>
+                    <li><strong>Запрет остановок:</strong> Останавливаться для личных целей (заправка, магазин) категорически запрещено.</li>
+                    <li><strong>Радиообмен:</strong> Доклад о каждом перекрестке или повороте (например: *«Позывной, проезжаем перекресток, чисто»*).</li>
+                </ul>
+
+                <h3>3. Действия при нападении (ЧС)</h3>
+                <p>Если по колонне открыли огонь, водитель грузовой машины пытается вывезти груз из зоны обстрела. Остальные прикрывают.</p>
+                <ul>
+                    <li><strong>Доклад:</strong> Немедленно в рацию: Координаты, количество нападавших, их вооружение. <em>Пример: «На нас напали, квадрат [X], трое вооружены автоматическим оружием!»</em></li>
+                    <li><strong>Оборона:</strong> Занять круговую оборону вокруг машины с грузом. Приоритет №1 — защита груза, приоритет №2 — свои жизни.</li>
+                    <li><strong>Паника запрещена.</strong> Работать четко и слаженно. Если вас убили, вы не можете подсказывать живым товарищам по Дискорду (MetaGaming).</li>
+                </ul>
+            `,
+            obrashenie: `
+                <h2>Лекция: Субординация и обращение</h2>
+                <p>Субординация — это основа военизированной структуры. Она держится на уважении к званиям и строгой дисциплине. Без субординации подразделение превращается в толпу.</p>
+
+                <h3>1. Базовые правила обращения</h3>
+                <ul>
+                    <li>Обращение к старшим по званию — <strong>только на «Вы»</strong>. Обращение на «Ты» приравнивается к NonRP и строго наказывается.</li>
+                    <li><strong>Формы обращения:</strong> «Товарищ [Звание]» (например, Товарищ Майор) или «Господин [Звание]».</li>
+                    <li>Вне строя младший по званию обращается к старшему <strong>только по званию</strong> (не по имени или фамилии).</li>
+                    <li>Если звание неизвестно, но на плечах погоны офицера, используется обращение «Товарищ офицер».</li>
+                </ul>
+
+                <h3>2. Приветствие и доклад</h3>
+                <p>При встрече со старшим младший обязан встать по стойке смирно и сказать: <strong>«Здравия желаю, товарищ [Звание]!»</strong></p>
+                <p>При обращении с вопросом или рапортом: подойти на 2-3 шага, встать смирно и сказать: <strong>«Разрешите обратиться, товарищ [Звание]!»</strong> Только после ответа «Разрешаю» можно говорить.</p>
+                <p>Ответ на приказ старшего: кратко и четко — <strong>«Есть!»</strong> или <strong>«Так точно!»</strong>.</p>
+
+                <h3>3. Ответы на замечания и выговоры</h3>
+                <ul>
+                    <li>При получении выговора сотрудник обязан ответить: <strong>«Виноват, товарищ [Звание]!»</strong> или <strong>«Виноват, исправлюсь!»</strong></li>
+                    <li>Пререкания, оправдания и споры с командиром в грубой форме строго запрещены. Если не согласны — вежливо доложите после того, как старший закончит говорить.</li>
+                </ul>
+
+                <h3>4. Запрещенные фразы (NonRP)</h3>
+                <ul>
+                    <li>«Братан», «Бро», «Шеф», «Командир» (в неформальном смысле), «Слышь», «Эй».</li>
+                    <li>Использование нецензурной лексики на службе недопустимо, даже в общении с равными по званию.</li>
+                </ul>
+            `,
+            post: `
+                <h2>Лекция: Караульно-постовая служба (КПС)</h2>
+                <p>КПС — это ежедневная рутина и лицо ФСО. Часовой на посту неприкосновенен и подчиняется только своему прямому начальнику. Ваша задача — не пропустить никого лишнего.</p>
+
+                <h3>1. Общие правила несения поста</h3>
+                <ul>
+                    <li><strong>Часовой</strong> отвечает за охрану вверенного ему поста. Оставлять пост без сдачи запрещено.</li>
+                    <li>Снять сотрудника с поста может только прямой начальник (Старший смены или Начальник отдела).</li>
+                    <li><strong>Строгий запрет (AFK):</strong> Спать, отходить от ПК, сидеть в телефоне, есть или курить на посту. Оружие всегда должно быть в кобуре, в готовности к применению.</li>
+                </ul>
+
+                <h3>2. Пропускной режим на КПП</h3>
+                <ul>
+                    <li>Требовать удостоверение (паспорт) у каждого входящего на объект. Без документов вход строго запрещен.</li>
+                    <li>При въезде машины на территорию — требовать открыть багажник и салон для визуального досмотра.</li>
+                    <li>При отказе показать документы или открыть машину — вход/въезд запрещается. При сопротивлении нарушитель задерживается.</li>
+                </ul>
+
+                <h3>3. Ритуал сдачи и приема поста</h3>
+                <p>Сдача поста происходит строго по форме:</p>
+                <ul>
+                    <li>Прибывший сотрудник подходит и докладывает: <strong>«Товарищ [Звание], прибыл для смены»</strong>.</li>
+                    <li>Текущий часовой отвечает: <strong>«Пост сдал»</strong>.</li>
+                    <li>Прибывший встает на место и отвечает: <strong>«Пост принял»</strong>.</li>
+                    <li>Только после этого первый сотрудник имеет право покинуть пост.</li>
+                </ul>
+                
+                <h3>4. Действия при нападении на объект</h3>
+                <ul>
+                    <li>Занять укрытие (бетонные блоки, машины, стены).</li>
+                    <li>Открыть ответный огонь на поражение по вооруженным нападающим.</li>
+                    <li>Доложить в рацию: <strong>«Нападение на объект [Название]! Сектор [Где находитесь], нужна срочная поддержка!»</strong></li>
+                    <li>Держать периметр до прибытия подкрепления. Не бежать за нападавшими, если они отступают (можно попасть в засаду).</li>
+                </ul>
+            `
+        };
+
+        // ==========================================
+        // 6. СВЯЗЬ И ВОПРОСЫ
+        // ==========================================
+        var WH_URL = ""; try { WH_URL = localStorage.getItem('wh_discord') || ""; } catch(e){}
+        var TG_TOK = ""; try { TG_TOK = localStorage.getItem('tg_token') || ""; } catch(e){}
+        var TG_ID = ""; try { TG_ID = localStorage.getItem('tg_chat') || ""; } catch(e){}
+        
+        function saveWH() { WH_URL = document.getElementById('wh-discord').value.trim(); try{localStorage.setItem('wh_discord', WH_URL);}catch(e){} alert('Discord сохранен!'); }
+        function saveTG() { TG_TOK = document.getElementById('tg-token').value.trim(); TG_ID = document.getElementById('tg-chat').value.trim(); try{localStorage.setItem('tg_token', TG_TOK); localStorage.setItem('tg_chat', TG_ID);}catch(e){} alert('Telegram сохранен!'); }
+
+        function sendLog(embeds, text) {
+            try {
+                if (WH_URL) fetch('https://corsproxy.io/?' + encodeURIComponent(WH_URL), { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({embeds:[embeds]}) }).catch(e=>console.log(e));
+                if (TG_TOK && TG_ID) fetch(`https://api.telegram.org/bot${TG_TOK}/sendMessage`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({chat_id:TG_ID, text:text, parse_mode:'HTML'}) }).catch(e=>console.log(e));
+            } catch(e) {}
+        }
+
+        const qData = {
+            ustav: { title:"Устав УФСО", q:[
+                {q:"Главная задача ФСО?",o:["Охрана порядка","Безопасность лиц","Борьба с преступностью"],c:1,e:"Защита первых лиц."},
+                {q:"Нужна ли боди-камера?",o:["Да","Только на постах","Нет"],c:0,e:"Всегда."},
+                {q:"Что грозит за коррупцию?",o:["Замечание","Штраф","Увольнение"],c:2,e:"Мгновенное увольнение."},
+                {q:"Ответ на приказ?",o:["Ок","Есть!","Понял"],c:1,e:"Кратко: Есть!"},
+                {q:"Что такое AFK на посту?",o:["Сон/отход","Перерыв","Разговор"],c:0,e:"Запрещено."},
+                {q:"Можно проверять транспорт?",o:["Да","Нет","Только с ордера"],c:0,e:"Вправе досматривать."},
+                {q:"Гражданская одежда на посту?",o:["Да","Если жарко","Нет"],c:2,e:"Только форма."},
+                {q:"Когда применять оружие?",o:["При угрозе","При мате","При отказе платить"],c:0,e:"При угрозе жизни."},
+                {q:"Строгий запрет?",o:["Рация","Оставление поста","Бронежилет"],c:1,e:"Нельзя покидать пост."},
+                {q:"Кто отменяет приказ?",o:["Младший","Гражданский","Вышестоящий"],c:2,e:"Только начальник."},
+                {q:"Нашел сумку. Действия?",o:["Пнуть","Оцепить и доложить","Открыть"],c:1,e:"Оцепить зону."},
+                {q:"Обращение на 'Ты' к старшему - это?",o:["NonRP","MetaGaming","PowerGaming"],c:0,e:"NonRP."},
+                {q:"Что такое MetaGaming?",o:["Инфо вне игры","Бег с оружием","Езда по встречке"],c:0,e:"Внеигровая инфа."},
+                {q:"Кто главный в колонне?",o:["Водитель","Ведущий","Замыкающий"],c:1,e:"Ведущий."},
+                {q:"Можно покинуть пост для задержания?",o:["Да","Нет, доложить","Если близко"],c:1,e:"Нельзя оставлять."},
+                {q:"ДТП с первым лицом. Что делать?",o:["Разбираться","Бежать","Эвакуировать лицо"],c:2,e:"Безопасность лица."},
+                {q:"Сон в машине на посту?",o:["Да","Днем","Нет, это AFK"],c:2,e:"AFK."},
+                {q:"Перед выездом на поставку нужно?",o:["Заправиться","Брифинг и камера","Кофе"],c:1,e:"Брифинг."},
+                {q:"Кто снимает с поста?",o:["Любой офицер","Прямой начальник","Младший"],c:1,e:"Только начальник."},
+                {q:"Отказ показать документы?",o:["Пропустить","Задержать","Поругаться"],c:1,e:"Задержать."},
+                {q:"Дистанция в колонне?",o:["1-2м","5-10м","20-30м"],c:1,e:"5-10м."},
+                {q:"Как докладывать в рацию?",o:["Кричать","Четко и коротко","Мат"],c:1,e:"Радиоэтикет."},
+                {q:"Оружие без угрозы?",o:["Да","Нет","В воздух"],c:1,e:"Превышение."},
+                {q:"Что такое PowerGaming?",o:["Нарушение чата","Нереалистичное поведение","Баги"],c:1,e:"Нереализм."},
+                {q:"Подсказка убитого по Дискорду?",o:["Помощь","Норма","MetaGaming"],c:2,e:"Метагейминг."},
+                {q:"Задача замыкающего?",o:["Следить за дорогой","Следить за тылом","Спать"],c:1,e:"Контроль тыла."},
+                {q:"При нападении на пост?",o:["Сдаться","Убежать","Занять оборону"],c:2,e:"Оборона."},
+                {q:"Приветствие старшего?",o:["Обязательно","Нет","Если поздоровается"],c:0,e:"Обязательно."},
+                {q:"Как сдать пост?",o:["Молча","Пост сдал -> принял","Записка"],c:1,e:"Ритуал."},
+                {q:"Нашел оружие?",o:["Забрать","Выбросить","Изъять и доложить"],c:2,e:"Изъять."},
+                {q:"Обгоны в колонне?",o:["Да","Ведущему","Запрещены"],c:2,e:"Запрещены."},
+                {q:"Что такое NonRP?",o:["Нарушение ролевой игры","Ранг","Оружие"],c:0,e:"Слом роли."},
+                {q:"Когда можно оставить пост?",o:["Скучно","После сдачи сменщику","Сирена"],c:1,e:"Только после сдачи."},
+                {q:"ЧС на объекте. Действия?",o:["Паника","Инструкции и доклад","Убежать"],c:1,e:"Хладнокровие."},
+                {q:"Свидетель нарушения коллеги?",o:["Промолчать","Доложить","Скрыть"],c:1,e:"Доклад."},
+                {q:"Обязанность часового?",o:["Смотреть телефон","Охранять пост","Болтать"],c:1,e:"Охрана."}
+            ]},
+            postavki: { title:"Поставки", q:[
+                {q:"Роли в колонне?",o:["Авангард","Ведущий, Центр, Замыкающий","Разведка"],c:1,e:"3 роли."},
+                {q:"Дистанция?",o:["1-2м","5-10м","20м"],c:1,e:"5-10м."},
+                {q:"Перед поставкой?",o:["Заправить","Форма, камера","Аптечка"],c:1,e:"Камера."},
+                {q:"Обгоны?",o:["Да","Ведущему","Нет"],c:2,e:"Запрещены."},
+                {q:"После прибытия?",o:["Разгружать","Охрана периметра","Курить"],c:1,e:"Оцепление."},
+                {q:"При нападении?",o:["Спасать жизнь","Защитить груз","Бежать"],c:1,e:"Груз в приоритете."},
+                {q:"Доклад при нападении?",o:["Помогите","Координаты, враги, оружие","Крик"],c:1,e:"Информативный."},
+                {q:"Запрет при погрузке?",o:["Оружие","AFK","Смотреть"],c:1,e:"AFK."},
+                {q:"Подсказка мертвого?",o:["PowerGaming","MetaGaming","DeathMatch"],c:1,e:"Метагейминг."},
+                {q:"Наказание за уход из колонны?",o:["Нет","Выговор","Премия"],c:1,e:"Взыскание."},
+                {q:"ДТП головной машины?",o:["Ждать ДПС","Замыкающий ведет","Бросить"],c:1,e:"Груз не стоит."},
+                {q:"Кто на связи с диспетчером?",o:["Каждый","Водитель","Ведущий"],c:2,e:"Старший колонны."},
+                {q:"Сирена без ЧС?",o:["Да","Нет","Ночью"],c:1,e:"Паника."},
+                {q:"Вклинивание гражданских?",o:["Огонь","Перекрыть путь","Пропустить"],c:1,e:"Перекрыть."},
+                {q:"Траектория на перекрестке?",o:["Кратчайший","По маршруту","Главная"],c:1,e:"Не разрываться."}
+            ]},
+            obrashenie: { title:"Субординация", q:[
+                {q:"Обращение к старшему?",o:["На Ты","На Вы","По имени"],c:1,e:"На Вы."},
+                {q:"Приветствие?",o:["Привет","Здравия желаю","Кивок"],c:1,e:"Устав."},
+                {q:"Как обратиться?",o:["Слышь","Разрешите обратиться","Можно тебя"],c:1,e:"Разрешение."},
+                {q:"Ответ на приказ?",o:["Ок","Есть","Понял"],c:1,e:"Есть."},
+                {q:"К незнакомому офицеру?",o:["Товарищ офицер","Шеф","Мужик"],c:0,e:"Товарищ офицер."},
+                {q:"Ответ на выговор?",o:["Не виноват","Виноват, исправлюсь","Извините"],c:1,e:"Виноват."},
+                {q:"NonRP обращение?",o:["Товарищ майор","Братан","Господин"],c:1,e:"Братан."},
+                {q:"Не расслышал приказ?",o:["Че?","Разрешите уточнить","Уйти"],c:1,e:"Уточнить."},
+                {q:"Вне строя?",o:["По званию","По имени","На Ты"],c:0,e:"По званию."},
+                {q:"Перебивать старшего?",o:["Да","Нет","Если долго"],c:1,e:"Нет."},
+                {q:"Приказ против устава?",o:["Выполнить","Доложить вышестоящему","Накричать"],c:1,e:"Незаконный приказ."},
+                {q:"Мат на службе?",o:["Можно друзьям","Нарушение этики","В нерабочее"],c:1,e:"Запрещен."},
+                {q:"К гражданскому?",o:["Эй ты","Гражданин","Слышь"],c:1,e:"Гражданин."},
+                {q:"Неформальная обстановка?",o:["Перейти на Ты","Отвечать по званию","Игнор"],c:1,e:"Всегда по званию."},
+                {q:"Вход в кабинет?",o:["Ворваться","Постучать","Молча"],c:1,e:"Постучать."}
+            ]},
+            post: { title:"Пост", q:[
+                {q:"Кто снимает с поста?",o:["Любой","Начальник","Гражданский"],c:1,e:"Начальник."},
+                {q:"Пропуск машины?",o:["Открыть","Осмотреть","Помахать"],c:1,e:"Досмотр."},
+                {q:"Отказ документов?",o:["Пропустить","Запретить вход","Отпустить"],c:1,e:"Основание для задержания."},
+                {q:"Проникновение?",o:["Огонь","Предупредить","Бежать"],c:1,e:"Предупреждение."},
+                {q:"После задержания?",o:["Отпустить","Обыск и вызов группы","Домой"],c:1,e:"Обыск."},
+                {q:"При нападении?",o:["Сдаться","Укрытие и огонь","Убежать"],c:1,e:"Оборона."},
+                {q:"Запрет на посту?",o:["Стоять","AFK","Доклад"],c:1,e:"AFK."},
+                {q:"Сдача поста?",o:["Молча","Пост сдал-принял","Крик"],c:1,e:"Ритуал."},
+                {q:"Въезд авто?",o:["Пропустить","Проверить и доложить","Взятка"],c:1,e:"Проверка."},
+                {q:"Уйти проверить шум?",o:["Да","С напарником","Нет, доложить"],c:2,e:"Нельзя уходить."},
+                {q:"Доклад каждые?",o:["15 минут","Час","При ЧС"],c:0,e:"15 минут."},
+                {q:"Чиновник без пропуска?",o:["Пропустить","Отказать и вызвать нач.","Наорать"],c:1,e:"Режим для всех."},
+                {q:"Оружие на посту?",o:["В руках","В кобуре","В машине"],c:1,e:"В кобуре."},
+                {q:"Таран шлагбаума?",o:["Прыгнуть","Отскочить и доложить","Стоять"],c:1,e:"Жизнь важнее."},
+                {q:"Прием поста?",o:["Еда","Связь, оружие, обстановка","Время"],c:1,e:"Проверка."}
+            ]},
+            blackops: { title:"BLACK OPS", q:[
+                {q:"Толпа пытается прорваться. Твои действия?",o:["Огонь на поражение","Предупредительный выстрел и доклад","Убежать"],c:1,e:"Только предупредительный."},
+                {q:"Напарник нарушает устав. Что делать?",o:["Прикрыть","Доложить рапортом","Поругать"],c:1,e:"Устав превыше дружбы."},
+                {q:"Вас взяли в плен. Действия?",o:["Сдать позиции","Молчать","Соврать"],c:1,e:"Молчать."},
+                {q:"Заминированный груз. Действия?",o:["Трясти","Оцепить и вызвать саперов","Открыть"],c:1,e:"Оцепить."},
+                {q:"Снайпер на крыше. Что делать?",o:["Стоять","Укрытие и доклад","Махать"],c:1,e:"Укрытие."}
+            ]}
+        };
+        const bonus = {
+            ustav:[{q:"Личный телефон для отчета?",o:["Да","Нет","Ночью"],c:1,e:"Только камера."},{q:"Предлагают взятку?",o:["Взять","Отказаться и задержать","Прогнать"],c:1,e:"Задержать."}],
+            postavki:[{q:"Остановка на заправку?",o:["Да","С разрешения","Нет"],c:1,e:"С разрешения."},{q:"Кто докладывает о прибытии?",o:["Замыкающий","Водитель","Ведущий"],c:2,e:"Ведущий."}],
+            obrashenie:[{q:"Старший в наушниках?",o:["Крикнуть","Жестом","Уйти"],c:1,e:"Жест."},{q:"Допустимо 'Господин'?",o:["Нет","Да","К гражданским"],c:1,e:"Да."}],
+            post:[{q:"Время на проверку документов?",o:["1 мин","Быстро","5 мин"],c:1,e:"Без задержек."},{q:"Прорвался автомобиль?",o:["Стрелять","Доложить и перехват","Бежать"],c:1,e:"Перехват."}],
+            blackops:[{q:"Кодовая фраза при провале?",o:["Але","Красный","Вода"],c:1,e:"Красный."},{q:"Приказ от неизвестного?",o:["Выполнить","Отказаться","Уточнить"],c:2,e:"Уточнить."}]
+        };
+    </script>
+</body>
+</html>
